@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roadcase — Your Rekordbox library, gig-ready</title>
+<meta name="description" content="A one-time desktop app that de-dupes your Rekordbox library without losing cues, relocates missing tracks, tags keys in Camelot, and preps a clean USB for your gig. No subscription.">
+
+<!-- Open Graph / social -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Roadcase — Your Rekordbox library, gig-ready">
+<meta property="og:description" content="Cleans the mess Rekordbox leaves behind — duplicates, missing tracks, sloppy tags — and packs a clean USB before your set. One app. One price.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* ===== DECK design tokens ===== */
+    /* surfaces */
+    --canvas:#0a0b0d; --canvas-2:#0e0f12;
+    --panel:#16181c; --panel-2:#1b1e23;
+    --line:rgba(255,255,255,.08); --line-strong:rgba(255,255,255,.14);
+    /* text */
+    --ink:#f5f6f7; --ink-dim:#9aa0a8; --ink-faint:#6b7078;
+    /* accents — blue carries meaning, amber is reserved */
+    --blue:#12a5ff; --blue-2:#4fc0ff; --blue-deep:#0a76c2;
+    --amber:#ff9d2e; --glow:rgba(18,165,255,.35);
+    /* type */
+    --sans:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue","Segoe UI",Roboto,sans-serif;
+    --mono:"SF Mono",ui-monospace,"JetBrains Mono","Roboto Mono",Menlo,Consolas,monospace;
+    --script:"Pinyon Script",cursive;
+    /* shape + rhythm */
+    --r-sm:8px; --r-md:12px; --r-lg:16px;
+    --sp:8px; /* base spacing unit; scale = 1,2,3,4,6,8,11 × */
+    --maxw:1080px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--canvas);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.6;letter-spacing:-.01em;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 28px}
+  a{color:inherit;text-decoration:none}
+  ::selection{background:rgba(18,165,255,.28);color:#fff}
+  :focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:4px}
+
+  .eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.34em;text-transform:uppercase;color:var(--ink-faint);display:flex;align-items:center;gap:12px}
+  .eyebrow::before{content:"";width:26px;height:1px;background:var(--blue);box-shadow:0 0 8px var(--glow);flex:none}
+  .script{font-family:var(--script);font-weight:400}
+
+  .btn{display:inline-flex;align-items:center;gap:9px;font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;padding:13px 24px;border-radius:100px;border:0;cursor:pointer;transition:transform .25s ease,box-shadow .25s ease}
+  .btn.primary{color:#001b2e;background:linear-gradient(180deg,var(--blue-2),var(--blue));box-shadow:0 10px 30px -8px var(--glow)}
+  .btn.primary:hover{transform:translateY(-2px);box-shadow:0 16px 40px -8px var(--glow)}
+  .btn.ghost{color:var(--ink);background:transparent;border:1px solid var(--line-strong)}
+  .btn.ghost:hover{border-color:var(--blue);color:var(--blue-2)}
+
+  /* nav */
+  nav{position:sticky;top:0;z-index:50;background:rgba(10,11,13,.72);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--line)}
+  nav .row{max-width:var(--maxw);margin:0 auto;padding:12px 28px;display:flex;align-items:center;gap:26px}
+  .brand{display:flex;align-items:center;gap:11px;font-weight:600;letter-spacing:-.02em;font-size:17px}
+  .brand .mark{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--blue-2),var(--blue-deep));box-shadow:0 0 14px var(--glow);position:relative;flex:none}
+  .brand .mark::after{content:"";position:absolute;inset:6px 5px;background:repeating-linear-gradient(90deg,#fff 0 1.5px,transparent 1.5px 3px);opacity:.85;border-radius:1px}
+  nav .links{display:flex;gap:22px;margin-left:8px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim)}
+  nav .links a:hover{color:var(--ink)}
+  nav .cta{margin-left:auto}
+  @media(max-width:720px){nav .links{display:none}}
+
+  section{padding:88px 0}
+  .rule{height:24px;display:flex;align-items:center;gap:2px;opacity:.45;max-width:var(--maxw);margin:0 auto}
+  .rule i{flex:1;background:var(--line-strong);border-radius:1px}
+
+  /* hero */
+  .hero{padding:84px 0 20px;text-align:center}
+  .hero .eyebrow{justify-content:center}
+  .hero h1{margin:24px auto 0;max-width:16ch;font-size:clamp(40px,7vw,74px);font-weight:600;letter-spacing:-.045em;line-height:1.02}
+  .hero h1 .script{display:block;font-weight:400;font-size:1.28em;letter-spacing:0;line-height:.9;margin-bottom:.06em;
+    background:linear-gradient(180deg,#fff,#cfe9ff 50%,var(--blue) 120%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 8px 34px rgba(18,165,255,.22))}
+  .hero .sub{margin:22px auto 0;max-width:600px;color:var(--ink-dim);font-size:clamp(17px,2.3vw,20px)}
+  .hero .sub b{color:var(--ink);font-weight:600}
+  .hero .actions{margin:34px 0 0;display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+  .hero .trust{margin:20px 0 0;font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-faint)}
+  .hero .trust b{color:var(--blue)}
+
+  /* app window mock w/ waveform */
+  .app{margin:56px auto 0;max-width:940px;background:linear-gradient(180deg,var(--canvas-2),#090a0c);border:1px solid var(--line);border-radius:16px;box-shadow:0 40px 100px -50px #000,inset 0 1px 0 rgba(255,255,255,.04);overflow:hidden;text-align:left}
+  .app .bar{display:flex;align-items:center;gap:8px;padding:13px 16px;border-bottom:1px solid var(--line)}
+  .app .bar .tl{display:flex;gap:7px}
+  .app .bar .tl i{width:11px;height:11px;border-radius:50%;background:var(--line-strong)}
+  .app .bar .tl i:first-child{background:#ff5f57}.app .bar .tl i:nth-child(2){background:#febc2e}.app .bar .tl i:nth-child(3){background:#28c840}
+  .app .bar .path{font-family:var(--mono);font-size:11px;color:var(--ink-faint);margin-left:8px;letter-spacing:.06em}
+  .app .bar .status{margin-left:auto;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--blue);display:flex;align-items:center;gap:7px}
+  .app .bar .status .d{width:6px;height:6px;border-radius:50%;background:var(--blue);box-shadow:0 0 8px var(--glow);animation:pulse 2.4s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  .app .wave{position:relative;height:150px;display:flex;align-items:center;gap:2px;padding:0 18px;background:radial-gradient(120% 90% at 50% 50%,rgba(18,165,255,.06),transparent 70%)}
+  .app .wave .b{flex:1;border-radius:1px;min-width:2px;background:var(--blue);opacity:.9}
+  .app .playhead{position:absolute;top:10px;bottom:10px;width:2px;background:linear-gradient(180deg,transparent,#fff,transparent);box-shadow:0 0 14px rgba(255,255,255,.7);animation:sweep 7s linear infinite}
+  @keyframes sweep{from{left:2%}to{left:98%}}
+  .app .foot{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line)}
+  .app .foot .s{padding:16px 18px;border-right:1px solid var(--line)}
+  .app .foot .s:last-child{border-right:0}
+  .app .foot .cl{font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-faint)}
+  .app .foot .cv{margin-top:6px;font-size:19px;font-weight:600;letter-spacing:-.02em}
+  .app .foot .cv small{font-family:var(--mono);font-size:11px;color:var(--blue);letter-spacing:.05em;margin-left:4px;font-weight:400}
+  @media(max-width:560px){.app .foot{grid-template-columns:1fr 1fr}.app .foot .s:nth-child(2){border-right:0}}
+
+  /* section head */
+  .sec-head{text-align:center;max-width:640px;margin:0 auto 50px}
+  .sec-head .eyebrow{justify-content:center}
+  .sec-head h2{margin:16px 0 0;font-size:clamp(28px,4.2vw,42px);font-weight:600;letter-spacing:-.03em;line-height:1.05}
+  .sec-head h2 .script{color:var(--blue);-webkit-text-fill-color:var(--blue);font-size:1.35em;margin-right:.08em;vertical-align:-.05em}
+  .sec-head p{margin:14px auto 0;color:var(--ink-dim);font-size:16px;max-width:52ch}
+
+  /* the mess */
+  .mess{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  @media(max-width:820px){.mess{grid-template-columns:1fr 1fr}}
+  @media(max-width:480px){.mess{grid-template-columns:1fr}}
+  .pain{background:var(--canvas-2);border:1px solid var(--line);border-radius:var(--r-md);padding:22px}
+  .pain .n{font-family:var(--mono);color:var(--amber);font-size:12px;letter-spacing:.14em}
+  .pain h4{margin:12px 0 8px;font-size:16px;font-weight:600;letter-spacing:-.02em}
+  .pain p{margin:0;color:var(--ink-faint);font-size:13.5px;line-height:1.5}
+
+  /* features */
+  .features{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
+  @media(max-width:720px){.features{grid-template-columns:1fr}}
+  .feat{background:var(--panel);padding:32px 34px;transition:background .3s ease}
+  .feat:hover{background:var(--panel-2)}
+  .feat .ic{width:34px;height:34px;border-radius:9px;background:rgba(18,165,255,.1);border:1px solid rgba(18,165,255,.28);display:flex;align-items:center;justify-content:center;color:var(--blue);margin-bottom:16px}
+  .feat .ic svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.8;fill:none}
+  .feat h3{margin:0 0 8px;font-size:19px;font-weight:600;letter-spacing:-.02em}
+  .feat p{margin:0;color:var(--ink-dim);font-size:15px;line-height:1.6}
+  .feat .tag{display:inline-block;margin-top:14px;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--blue);border:1px solid rgba(18,165,255,.3);border-radius:5px;padding:3px 8px;background:rgba(18,165,255,.06)}
+
+  /* how it works */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+  @media(max-width:680px){.steps{grid-template-columns:1fr}}
+  .step{padding:0 26px;border-left:1px solid var(--line);position:relative}
+  .step:first-child{border-left:0;padding-left:0}
+  @media(max-width:680px){.step{border-left:0;padding:0 0 26px}}
+  .step .no{font-size:44px;font-weight:600;letter-spacing:-.04em;line-height:1;color:var(--ink);
+    -webkit-text-stroke:0;background:linear-gradient(180deg,var(--blue-2),var(--blue-deep));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .step h4{margin:16px 0 8px;font-size:18px;font-weight:600;letter-spacing:-.02em}
+  .step p{margin:0;color:var(--ink-dim);font-size:15px}
+
+  /* safety strip */
+  .safety{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:30px 34px;display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+  @media(max-width:680px){.safety{grid-template-columns:1fr;gap:20px}}
+  .safety .k{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--blue);display:flex;align-items:center;gap:8px}
+  .safety .k::before{content:"";width:8px;height:8px;background:var(--blue);border-radius:2px;box-shadow:0 0 8px var(--glow)}
+  .safety h4{margin:10px 0 6px;font-size:16px;font-weight:600}
+  .safety p{margin:0;color:var(--ink-dim);font-size:14px;line-height:1.55}
+
+  /* pricing */
+  .price{max-width:460px;margin:0 auto;background:linear-gradient(180deg,rgba(18,165,255,.09),transparent 45%),var(--panel);border:1px solid rgba(18,165,255,.4);border-radius:20px;padding:40px 40px 36px;text-align:center;box-shadow:0 40px 90px -50px rgba(18,165,255,.5)}
+  .price .tier{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--blue)}
+  .price .amt{margin:16px 0 4px;font-size:66px;font-weight:600;letter-spacing:-.04em;line-height:1}
+  .price .amt sup{font-size:26px;vertical-align:super;color:var(--ink-dim);font-weight:400}
+  .price .once{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint)}
+  .price ul{list-style:none;margin:26px 0;padding:0;text-align:left;display:flex;flex-direction:column;gap:13px}
+  .price li{padding-left:28px;position:relative;font-size:15px;color:var(--ink-dim)}
+  .price li b{color:var(--ink);font-weight:600}
+  .price li::before{content:"";position:absolute;left:0;top:7px;width:12px;height:7px;border-left:2px solid var(--blue);border-bottom:2px solid var(--blue);transform:rotate(-45deg)}
+  .price .btn{width:100%;justify-content:center}
+  .price .fine{margin:16px 0 0;font-size:12px;color:var(--ink-faint)}
+
+  /* faq */
+  .faq{max-width:760px;margin:0 auto}
+  details{border-top:1px solid var(--line);padding:22px 0}
+  details:last-child{border-bottom:1px solid var(--line)}
+  summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;font-size:17px;font-weight:600;letter-spacing:-.02em}
+  summary::-webkit-details-marker{display:none}
+  summary .plus{font-family:var(--mono);color:var(--blue);font-size:20px;transition:transform .25s ease;flex:none;margin-left:16px}
+  details[open] summary .plus{transform:rotate(45deg)}
+  details p{margin:14px 0 0;color:var(--ink-dim);font-size:15px;line-height:1.6}
+
+  /* final cta */
+  .final{text-align:center;background:linear-gradient(180deg,transparent,rgba(18,165,255,.05));border-top:1px solid var(--line)}
+  .final h2{margin:0;font-size:clamp(30px,5vw,52px);font-weight:600;letter-spacing:-.035em}
+  .final h2 .script{color:var(--blue);-webkit-text-fill-color:var(--blue);font-size:1.3em}
+
+  footer{padding:44px 0 70px;border-top:1px solid var(--line);color:var(--ink-faint)}
+  footer .row{display:flex;align-items:center;gap:20px;flex-wrap:wrap;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+  footer .row .sp{margin-left:auto}
+  footer a:hover{color:var(--ink)}
+
+  .reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+  .reveal.in{opacity:1;transform:none}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<nav><div class="row">
+  <a class="brand" href="#top"><span class="mark"></span> Roadcase</a>
+  <div class="links">
+    <a href="#mess">The mess</a>
+    <a href="#does">What it does</a>
+    <a href="#how">How</a>
+    <a href="#price">Price</a>
+  </div>
+  <a href="#price" class="btn primary cta">Get it — $29</a>
+</div></nav>
+
+<header class="hero" id="top"><div class="wrap">
+  <div class="eyebrow">For Rekordbox DJs · Mac &amp; Windows</div>
+  <h1><span class="script">Your library,</span> gig-ready in minutes.</h1>
+  <p class="sub">Roadcase cleans the mess Rekordbox leaves behind — <b>duplicates, missing tracks, sloppy tags</b> — and packs a clean USB before your set. One app. One price. Your cues untouched.</p>
+  <div class="actions">
+    <a href="#price" class="btn primary">Download — $29 once</a>
+    <a href="#how" class="btn ghost">See how it works</a>
+  </div>
+  <div class="trust">One-time purchase · <b>No subscription</b> · Never touches your originals</div>
+
+  <div class="app reveal">
+    <div class="bar">
+      <div class="tl"><i></i><i></i><i></i></div>
+      <span class="path">~/Music/rekordbox/collection.xml</span>
+      <span class="status"><span class="d"></span> Analysing · 4,812 tracks</span>
+    </div>
+    <div class="wave" id="wave"><div class="playhead"></div></div>
+    <div class="foot">
+      <div class="s"><div class="cl">Duplicates found</div><div class="cv">218</div></div>
+      <div class="s"><div class="cl">Missing files</div><div class="cv">37</div></div>
+      <div class="s"><div class="cl">Keys tagged</div><div class="cv">4,812 <small>Camelot</small></div></div>
+      <div class="s"><div class="cl">USB</div><div class="cv">Ready <small>1 click</small></div></div>
+    </div>
+  </div>
+</div></header>
+
+<div class="rule"></div>
+
+<!-- THE MESS -->
+<section id="mess"><div class="wrap">
+  <div class="sec-head reveal">
+    <div class="eyebrow">The last mile</div>
+    <h2><span class="script">The</span> mess Rekordbox won't fix</h2>
+    <p>You've felt every one of these the night before a gig. Rekordbox has no button for any of them.</p>
+  </div>
+  <div class="mess reveal">
+    <div class="pain"><div class="n">01</div><h4>Duplicate hell</h4><p>The same track three times from three imports — and no built-in way to find them without losing your cues.</p></div>
+    <div class="pain"><div class="n">02</div><h4>The "!" of doom</h4><p>You moved a folder and half your library went red. Relinking by hand is an evening you won't get back.</p></div>
+    <div class="pain"><div class="n">03</div><h4>Tag soup</h4><p>ALL CAPS, "feat." vs "ft.", empty genres. A browser you can't actually browse mid-set.</p></div>
+    <div class="pain"><div class="n">04</div><h4>USB scramble</h4><p>Twenty minutes before doors, dragging playlists to a stick and praying the CDJ reads them.</p></div>
+  </div>
+</div></section>
+
+<div class="rule"></div>
+
+<!-- WHAT IT DOES -->
+<section id="does"><div class="wrap">
+  <div class="sec-head reveal">
+    <div class="eyebrow">What it does</div>
+    <h2><span class="script">Five</span> jobs, done clean</h2>
+    <p>Point it at your library, pick what to fix, export. It works on a copy — your collection is never at risk.</p>
+  </div>
+  <div class="features reveal">
+    <div class="feat">
+      <div class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="12" height="12" rx="2"/><rect x="8" y="8" width="12" height="12" rx="2"/></svg></div>
+      <h3>Dedupe without losing cues</h3>
+      <p>Audio-fingerprint matching finds real duplicates — even at different bitrates — and keeps the copy that carries your hot cues, loops and memory points.</p>
+      <span class="tag">Preserves cues + playlists</span>
+    </div>
+    <div class="feat">
+      <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 12h10M10 6l6 6-6 6"/><path d="M20 5v14"/></svg></div>
+      <h3>Relocate missing tracks</h3>
+      <p>Point Roadcase at a drive and it relinks every red "!" track by matching tags and fingerprints — thousands at once, not one by one.</p>
+      <span class="tag">Batch relink</span>
+    </div>
+    <div class="feat">
+      <div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></div>
+      <h3>Camelot key + tidy tags</h3>
+      <p>Analyse and write key in Camelot notation, normalise artist/title casing, fix "feat." mess and fill empty genres — so your browser is usable in the dark.</p>
+      <span class="tag">Harmonic-ready</span>
+    </div>
+    <div class="feat">
+      <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><rect x="4" y="18" width="16" height="3" rx="1"/></svg></div>
+      <h3>FLAC → AIFF for old CDJs</h3>
+      <p>Batch-convert to the format the club's gear actually reads, with tags and artwork carried over. No more "unsupported file" on the CDJ-2000.</p>
+      <span class="tag">Format-safe</span>
+    </div>
+    <div class="feat" style="grid-column:1/-1">
+      <div class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="12" rx="2"/><path d="M9 8V5a3 3 0 0 1 6 0v3"/></svg></div>
+      <h3>One-click gig USB</h3>
+      <p>Pick the playlists for tonight and Roadcase writes a clean, correctly-structured export the CDJ or XDJ reads first time — with only the tracks you need, nothing else along for the ride.</p>
+      <span class="tag">CDJ / XDJ ready</span>
+    </div>
+  </div>
+</div></section>
+
+<div class="rule"></div>
+
+<!-- HOW -->
+<section id="how"><div class="wrap">
+  <div class="sec-head reveal">
+    <div class="eyebrow">Three steps</div>
+    <h2><span class="script">How</span> it works</h2>
+  </div>
+  <div class="steps reveal">
+    <div class="step"><div class="no">1</div><h4>Point it at your library</h4><p>Open your Rekordbox collection. Roadcase reads it and works on a copy — your live library isn't touched until you say so.</p></div>
+    <div class="step"><div class="no">2</div><h4>Pick what to fix</h4><p>Review duplicates, missing files and tag issues. Approve the fixes you want. You're always in control of every change.</p></div>
+    <div class="step"><div class="no">3</div><h4>Export clean</h4><p>Write the tidy library back, or pack a gig USB. Done in minutes, not the whole evening before your set.</p></div>
+  </div>
+</div></section>
+
+<div class="rule"></div>
+
+<!-- SAFETY -->
+<section><div class="wrap reveal">
+  <div class="safety">
+    <div><div class="k">Non-destructive</div><h4>Your originals are safe</h4><p>Roadcase works on a copy and asks before every change. Nothing is deleted without you approving it.</p></div>
+    <div><div class="k">Stays local</div><h4>Nothing leaves your machine</h4><p>Your library and audio never touch a server. No account, no upload, no cloud in the loop.</p></div>
+    <div><div class="k">Built by a DJ</div><h4>Made for real gigs</h4><p>This exists because the workflow drove its maker mad every week. It fixes the pain, not a spec sheet.</p></div>
+  </div>
+</div></section>
+
+<div class="rule"></div>
+
+<!-- PRICE -->
+<section id="price"><div class="wrap">
+  <div class="sec-head reveal">
+    <div class="eyebrow">Pricing</div>
+    <h2><span class="script">Own</span> it, don't rent it</h2>
+    <p>One payment. Yours forever, including updates for this version. Because nobody wants another subscription.</p>
+  </div>
+  <div class="price reveal">
+    <div class="tier">Roadcase · Full</div>
+    <div class="amt"><sup>$</sup>29</div>
+    <div class="once">One-time · Mac &amp; Windows</div>
+    <ul>
+      <li><b>Dedupe</b> with cue &amp; playlist preservation</li>
+      <li><b>Relocate</b> unlimited missing tracks</li>
+      <li><b>Camelot key</b> tagging + tag cleanup</li>
+      <li><b>FLAC→AIFF</b> batch conversion</li>
+      <li><b>One-click USB</b> for CDJ / XDJ</li>
+      <li><b>Free updates</b> for v1 · no subscription</li>
+    </ul>
+    <a href="#" class="btn primary">Download Roadcase</a>
+    <p class="fine">30-day refund, no questions. Payment placeholder — wire to Gumroad or Lemon Squeezy.</p>
+  </div>
+</div></section>
+
+<div class="rule"></div>
+
+<!-- FAQ -->
+<section><div class="wrap">
+  <div class="sec-head reveal">
+    <div class="eyebrow">Questions</div>
+    <h2><span class="script">Good</span> to know</h2>
+  </div>
+  <div class="faq reveal">
+    <details><summary>Will it delete or damage my library? <span class="plus">+</span></summary><p>No. Roadcase works on a copy of your collection and asks for approval before any change. Your original library and audio files are never modified without you saying yes.</p></details>
+    <details><summary>Does it work with Rekordbox 7? <span class="plus">+</span></summary><p>Yes. Roadcase reads the standard Rekordbox library export, which works across recent versions. If a Rekordbox update ever changes the format, updates are free for v1.</p></details>
+    <details><summary>Is this a subscription? <span class="plus">+</span></summary><p>No. It's a single $29 purchase. You own it, and updates for version 1 are included. No recurring charge, ever.</p></details>
+    <details><summary>Do my files get uploaded anywhere? <span class="plus">+</span></summary><p>Never. Everything runs on your own machine. There's no account and no server — your music stays with you.</p></details>
+    <details><summary>What if it doesn't help? <span class="plus">+</span></summary><p>Refunds within 30 days, no questions asked. If Roadcase doesn't save you time, you shouldn't pay for it.</p></details>
+  </div>
+</div></section>
+
+<!-- FINAL CTA -->
+<section class="final"><div class="wrap">
+  <h2><span class="script">Pack the case.</span><br>Play the set.</h2>
+  <div class="hero actions" style="padding:0;margin-top:30px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap">
+    <a href="#price" class="btn primary">Get Roadcase — $29</a>
+    <a href="#does" class="btn ghost">What it fixes</a>
+  </div>
+</div></section>
+
+<footer><div class="wrap"><div class="row">
+  <a class="brand" href="#top"><span class="mark"></span> Roadcase</a>
+  <a href="#price">Pricing</a>
+  <a href="#does">Features</a>
+  <a href="#">Support</a>
+  <span class="sp">© 2026 · Built for DJs</span>
+</div></div></footer>
+
+<script>
+  // hero waveform
+  (function(){
+    var wave=document.getElementById('wave'); if(!wave) return;
+    var N=132;
+    function env(i){var t=i/N;var base=.28+.22*Math.sin(t*Math.PI*3.1)+.18*Math.sin(t*Math.PI*7.3+1);
+      var drop=Math.exp(-Math.pow((t-.34)*7,2))*.55+Math.exp(-Math.pow((t-.72)*6,2))*.6;
+      var j=(Math.sin(i*12.9898)*43758.5453)%1;j=(j+1)%1;return Math.max(.08,Math.min(1,base+drop+j*.22));}
+    for(var i=0;i<N;i++){var b=document.createElement('div');b.className='b';var a=env(i);
+      b.style.height=(10+a*100)+'%';
+      if(a>.82){b.style.background='var(--amber)';b.style.opacity='.95';}
+      else if(a>.6){b.style.background='var(--blue-2)';}
+      wave.appendChild(b);}
+  })();
+  // dividers
+  document.querySelectorAll('.rule').forEach(function(r){for(var i=0;i<80;i++){var s=document.createElement('i');s.style.height=(2+Math.abs(Math.sin(i*1.7))*18)+'px';if(i%9===0){s.style.background='var(--blue)';s.style.opacity='.7';}r.appendChild(s);}});
+  // reveal
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}})},{threshold:.12});
+  document.querySelectorAll('.reveal').forEach(function(el){io.observe(el)});
+</script>
+
+</body>
+</html>
